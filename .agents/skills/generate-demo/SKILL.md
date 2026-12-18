@@ -40,4 +40,6 @@ For example, a scheduling demo could open as overlapping meetings snap into free
 
 Export a separate 4:3 video. Check its duration, dimensions, and audio tracks against the approved plan. Play the entire export at normal speed. Check the opening payoff, mobile readability, smooth cuts, audio continuity or intended silence, and the final fade. Fix issues and replay the corrected export.
 
-Open the finished video for the user and share its file path. If playback or opening is unavailable, say which check remains unverified.
+Open the finished video for the user. Always open its containing folder too, with the final video selected when possible. On macOS, use `open -R "$video"` with the final export’s absolute path. Do this even if playback fails.
+
+Share the video’s full path. If playback or either opening step is unavailable, say which step failed.
