@@ -10,9 +10,10 @@ Make a clean, warm **30–60 second** video in **4:3 landscape**. Tell one story
 ## Get approval before editing
 
 1. Inspect the working product and available recordings, screenshots, design assets, and audio. Identify the strongest visible result and the action that produces it. Capture the real project with safe sample data. If a key interaction is inaccessible, request the missing asset or access. Never invent product behavior.
-2. Share a brief timed outline for approval. For each beat, give the action on screen and any short label. Include the opening three seconds and the closing fade.
-3. Ask whether the user wants audio. Mention any existing soundtrack or captured sound and propose exactly what to keep, add, change, or remove. Get explicit permission before any audio edit, including muting, trimming, replacing, mixing, or fading. An explicit instruction already given covers that specific choice.
-4. Wait for outline approval and the audio decision before editing. If a revision would change approved audio, ask again about that change. Leave the original files intact.
+2. **Choose the opening hook (0–3 seconds).** Invoke `powerups:give-me-five` with the product brief, real captures and user constraints. Ask for five distinct opening storyboards for the same demo, not five full videos. Vary the first frame, pacing and reveal rather than just the styling. Show what happens each second and make the payoff clear on a phone with sound off. Include a wide-to-detail option when scale matters. Present the five previews, recommend one with a short reason, and wait for the user to choose. Reuse an already chosen hook unless the user asks to change it.
+3. Share a brief timed outline for approval. For each beat, give the action on screen and any short label. Start with the chosen hook and include the closing fade.
+4. Ask whether the user wants audio. Mention any existing soundtrack or captured sound and propose exactly what to keep, add, change, or remove. Get explicit permission before any audio edit, including muting, trimming, replacing, mixing, or fading. An explicit instruction already given covers that specific choice.
+5. Wait for outline approval and the audio decision before editing. If a revision would change approved audio, ask again about that change. Leave the original files intact.
 
 ## Build the story
 
@@ -20,7 +21,7 @@ Use this 45-second example as a pacing guide. Adapt the timing to the product.
 
 | Time | What the viewer sees |
 | --- | --- |
-| 0–3 s | Open mid-action on the strongest feature. Make the payoff visible within three seconds. Skip introductions and title cards. |
+| 0–3 s | Use the chosen hook. Make the payoff visible within three seconds. Skip introductions and title cards. |
 | 3–15 s | Show how the user got there. Follow one concrete input through the key interaction to the result. |
 | 15–30 s | Clarify the next concept with a distinct example. Use a short label only where the action needs context. |
 | 30–41 s | Show how a related feature helps the user finish the same task. |
