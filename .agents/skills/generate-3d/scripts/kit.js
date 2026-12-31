@@ -68,11 +68,13 @@ function buildPiece(piece){
  function plank(x,y,z,w,h,d,c=oak){soft(x,y,z,w,h,d,min(1.4,h),c);top(x,y+h/2+.03,z,w-1,d-1,grain(120,50,c));front(x,y,z+d/2+.04,w-2,h*.72,grain(96,10,c))}
  // Something that moves. Draw it fully open. place(o) says where each of its points goes, from 0 (closed) to 1 (open).
  // For a part that only slides, place(o) can return how far as [x,y,z], which is much quicker.
+ // place also gets at(d,e): the same as o, for a move that starts d seconds after the first when opening, and e seconds in when closing.
+ // Leave e out to close in the reverse order. Give every move its own at(), never a slice of o, or it stops dead.
  function part(draw,place){const from=verts.length;draw();parts.push({from,to:verts.length,place})}
  // A part you can press by hand. place(o,down,auto) also gets how far down it is held, and how much it still moves by itself.
  function key(name,size,draw,place){const from=verts.length;draw();keys.push({name,size,from,to:verts.length});parts.push({from,to:verts.length,place,key:keys.length-1})}
  // The other way round: draw it closed. move(o) returns where each of its points goes on the way to fully open.
- function flex(draw,move){const from=verts.length;draw();const base=verts.slice(from),open=move(1);for(let i=0;i<base.length;i+=3){const p=open([base[i],base[i+1],base[i+2]]);for(let n=0;n<3;n++)verts[from+i+n]=p[n]}parts.push({from,to:verts.length,place:move,base})}
+ function flex(draw,move){const from=verts.length;draw();const base=verts.slice(from),open=move(1,()=>1);for(let i=0;i<base.length;i+=3){const p=open([base[i],base[i+1],base[i+2]]);for(let n=0;n<3;n++)verts[from+i+n]=p[n]}parts.push({from,to:verts.length,place:move,base})}
  // A door hung on an upright hinge at x,z. It swings through angle a.
  const swing=(x,z,a)=>o=>{const c=cos(a*o),s=sin(a*o);return ([X,Y,Z])=>[x+(X-x)*c+(Z-z)*s,Y,z+(Z-z)*c-(X-x)*s]};
  // A drawer's insides, open at the top. z is the back of its front panel.
@@ -100,15 +102,21 @@ function buildPiece(piece){
     let x=now[i],y=now[i+1],z=now[i+2];if(still[i])[x,z]=[x*ct+z*st,z*ct-x*st];
     const u=x*dx+z*dz-edge,v=u*c+y*l-u;now[i]=x+v*dx;now[i+1]=y*c-u*l;now[i+2]=z+v*dz}
   }
-  function pose(o,taps,sway){
-   if(o===at&&!taps&&!sway&&!touched)return;const tipped=swayed;touched=!!(taps||sway);swayed=!!sway;at=model.power=o;
-   for(const {from,to,place,base,key} of parts){const move=key==null?place(o):place(o,taps?.down[key]??0,taps?.auto??1);
+  // Every start that's asked for, as [d,e], with o itself first. late holds how far each has come. Without it, this is a moment of the opening.
+  const starts=[[0,null]],find=(d,e=null)=>starts.findIndex(s=>s[0]===d&&s[1]===e),w=piece.pull??4.6;
+  for(const p of parts)if(p.key==null)p.place(.5,(d,e)=>{if(find(d,e)<0)starts.push([d,e??null]);return .5});
+  const last=max(...starts.map(s=>s[0]));
+  function pose(o,taps,sway,late){
+   if(o===at&&!taps&&!sway&&!touched&&!late)return;const tipped=swayed;touched=!!(taps||sway||late);swayed=!!sway;at=model.power=o;
+   let T=0;if(!late&&starts.length>1&&o>0&&o<1){let a=0,b=60;for(let n=0;n<50;n++){T=(a+b)/2;if(1-(1+T)*Math.exp(-T)<o)a=T;else b=T}}
+   const since=(d,e)=>{if(late)return late[find(d,e)].x;if(o<=0||o>=1)return o;const t=max(0,T-w*d);return 1-(1+t)*Math.exp(-t)},whole=o===1&&!late;if(late)o=late[0].x;
+   for(const {from,to,place,base,key} of parts){const move=key==null?place(o,since):place(o,taps?.down[key]??0,taps?.auto??1);
     if(move.length===3&&typeof move!=='function'){for(let i=from;i<to;i++)now[i]=verts[i]+move[(i-from)%3];continue}
-    for(let i=from;i<to;i+=3){const src=base&&o!==1?base:verts,j=base&&o!==1?i-from:i;now.set(o===1?verts.slice(i,i+3):move([src[j],src[j+1],src[j+2]]),i)}}
+    for(let i=from;i<to;i+=3){const src=base&&!whole?base:verts,j=base&&!whole?i-from:i;now.set(whole?verts.slice(i,i+3):move([src[j],src[j+1],src[j+2]]),i)}}
    if(sway||tipped)teeter(sway);
   }
   // A lamp is off at 0 and on at 1.
-  const model={lamp:piece.lamp,keys:keys.length?keys:null,power:1,fur:!!piece.fur,soft:!!piece.soft,verts:now,base:verts,pose,moves:parts.length>0||!!piece.lamp,screen:new Float32Array(verts.length),faces,cx,cy:(hi+lo)/2/cos(tilt),cz,radius:radius/zoom,span:(hi-lo)/zoom,tilt};
+  const model={lamp:piece.lamp,keys:keys.length?keys:null,power:1,fur:!!piece.fur,soft:!!piece.soft,verts:now,base:verts,pose,starts:starts.length>1?starts.map(([d,e])=>[d,e??last-d]):null,moves:parts.length>0||!!piece.lamp,screen:new Float32Array(verts.length),faces,cx,cy:(hi+lo)/2/cos(tilt),cz,radius:radius/zoom,span:(hi-lo)/zoom,tilt};
   return model;
  }
  // A lathed surface whose color is painted per cell. paint(u,v) gets u around (0..1) and
