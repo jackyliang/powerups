@@ -3,8 +3,7 @@
 // For something that hangs: a short cord, axis:true to turn it about the cord, and a tilt below 0 to look up at it.
 // For something that moves, draw it open and wrap each moving part: part(()=>{...draw...},o=>[0,0,-30*(1-o)]). o goes from 0 (closed) to 1 (open).
 // Return a slide [x,y,z], or a function ([x,y,z])=>[x,y,z] for anything else. swing(x,z,angle) is a door hinge, but for a door drawn closed: flex(draw,swing(...)).
-// For steps that overlap: step=(o,a,b)=>{const t=max(0,min(1,(o-a)/(b-a)));return t*t*(3-2*t)}. Add pull:2.7 beside tilt for something heavy; 4.6 is normal.
-// That speed already starts quickly and settles slowly, so give the last steps a shorter share of o.
+// Moves inside it: step=(o,a,b)=>{const x=max(0,min(1,(o-a)/(b-a)));return x*x*(3-2*x)}. pull:3.4 beside tilt sets w, 4.6 if left out. For a loop, set drifts:15 instead.
 piece({id:'example',tilt:.34,yaw:-.62,mount:'floor',build(k){
  // Most used: box, soft (rounded box), plank, cyl, turn (lathe), rod, tube, spar (carved bar), loft, sheet, group (move and turn).
  // For wood grain and other patterns: figure with patch or wrap. For a lamp: glow(color) on what shines, and lamp:{off:color} above.

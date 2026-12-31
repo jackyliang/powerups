@@ -11,7 +11,7 @@ This draws a model made with generate-3d. If there is no model yet, make one wit
 ```sh
 node scripts/pixel.mjs model.js out.png [angle...]   # angles in radians
 node scripts/pixel.mjs model.js out.png --turn 24    # a full turn, as a sprite sheet (16 frames or more)
-node scripts/pixel.mjs model.js out.png --play 24    # moving parts opening, as a sprite sheet
+node scripts/pixel.mjs model.js out.png --play 24    # moving parts opening or looping, as a sprite sheet
 ```
 
 - The settings are already tested. Don't change them unless the user asks.

@@ -1,6 +1,7 @@
 // node pixel.mjs model.js out.png [angle...]   Draws a model as pixel art, one picture for each angle, side by side.
 //  --turn N      a full turn in N pictures, as a sprite sheet: left to right, then down
-//  --play N      moving parts opening in N pictures, evenly timed. Play them backwards to close
+//  --play N      moving parts opening in N pictures, evenly timed. Play them backwards to close.
+//                A model with drifts loops instead, so play it round and round
 //  --open 0..1   how far moving parts are open, or how bright a lamp is
 //  --size WxH    size of one picture, 360x288 if left out
 //  --scale N     enlarge by a whole number
@@ -28,7 +29,7 @@ if(play&&(turn||open!==null||angles.length>1))fail('--play takes one angle at mo
 if(turn&&angles.length>1)fail('--turn takes one angle at most, to start from.');
 if(open!==null&&!(open>=0&&open<=1))fail('--open goes from 0 to 1.');
 
-const {model,yaw=-.62,assembles,staysOpen,pull=4.6}=await load(file);
+const {model,yaw=-.62,assembles,staysOpen,pull=4.6,drifts}=await load(file);
 // At rest things are closed and lamps are off, except what comes apart or stays open.
 model.pose(open??(assembles||staysOpen?1:0));
 if(!angles.length)angles.push(yaw);
@@ -36,7 +37,7 @@ if(play&&!model.moves)fail('Nothing in this model moves.');
 const frames=turn?fullTurn(angles[0],turn):play?opening(angles[0],play):angles.map(a=>render(model,a,W,H));
 const cols=turn||play?Math.ceil(Math.sqrt(turn||play)):frames.length;
 const [w,h]=writeSheet(out,frames,cols);
-console.log(`${out}: ${w}x${h}, ${frames.length} frame${frames.length>1?'s':''} of ${W*scale}x${H*scale}${turn||play?`, ${cols} across`:''}${play?`, ${Math.round(7000/pull/(play-1))} ms each`:''}`);
+console.log(`${out}: ${w}x${h}, ${frames.length} frame${frames.length>1?'s':''} of ${W*scale}x${H*scale}${turn||play?`, ${cols} across`:''}${play?`, ${Math.round(drifts?1000*drifts/play:7000/pull/(play-1))} ms each`:''}`);
 
 // The renderer remembers the last picture, so tones and highlights hold still. The first round only fills that memory,
 // so the last picture runs into the first. Steps over .4 are too far apart for the memory to help.
@@ -49,6 +50,7 @@ function fullTurn(start,n){
 // Like a spring that never bounces: a quick start and a soft stop. pull is how strong it is.
 function opening(yaw,n){
  const before={};
+ if(drifts)return Array.from({length:n},(_,i)=>{model.pose(i/n);return render(model,yaw,W,H,before)});
  return Array.from({length:n},(_,i)=>{const t=7*i/(n-1);model.pose(i===n-1?1:1-(1+t)*Math.exp(-t));return render(model,yaw,W,H,before)});
 }
 
