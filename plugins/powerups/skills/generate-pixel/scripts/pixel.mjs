@@ -1,5 +1,6 @@
 // node pixel.mjs model.js out.png [angle...]   Draws a model as pixel art, one picture for each angle, side by side.
 //  --turn N      a full turn in N pictures, as a sprite sheet: left to right, then down
+//  --play N      moving parts opening in N pictures, evenly timed. Play them backwards to close
 //  --open 0..1   how far moving parts are open, or how bright a lamp is
 //  --size WxH    size of one picture, 360x288 if left out
 //  --scale N     enlarge by a whole number
@@ -8,31 +9,34 @@ import {deflateSync,crc32} from 'node:zlib';
 import {load} from '../../generate-3d/scripts/load.mjs';
 const render=Function(readFileSync(new URL('ink.js',import.meta.url),'utf8')+';return render')();
 
-const fail=why=>{console.error(why+'\nUsage: node pixel.mjs model.js out.png [angle...] [--turn N] [--open 0..1] [--size WxH] [--scale N]');process.exit(1)};
+const fail=why=>{console.error(why+'\nUsage: node pixel.mjs model.js out.png [angle...] [--turn N] [--play N] [--open 0..1] [--size WxH] [--scale N]');process.exit(1)};
 const options={size:'360x288',scale:'1'},rest=[],args=process.argv.slice(2);
 while(args.length){
  const a=args.shift();if(!a.startsWith('--')){rest.push(a);continue}
- if(!['--turn','--open','--size','--scale'].includes(a)||!args.length)fail(`Unknown option or missing value: ${a}`);
+ if(!['--turn','--play','--open','--size','--scale'].includes(a)||!args.length)fail(`Unknown option or missing value: ${a}`);
  options[a.slice(2)]=args.shift();
 }
-const [file,out,...given]=rest,angles=given.map(Number),scale=+options.scale,turn=+(options.turn??0),open=options.open==null?null:+options.open;
+const [file,out,...given]=rest,angles=given.map(Number),scale=+options.scale,turn=+(options.turn??0),play=+(options.play??0),open=options.open==null?null:+options.open;
 const [,W,H]=(/^(\d+)x(\d+)$/.exec(options.size)??[]).map(Number);
 if(!out)fail('Give a model and a picture to write.');
 if(!angles.every(Number.isFinite))fail('Angles are numbers, in radians.');
 if(!(W>0&&H>0))fail('--size looks like 360x288.');
 if(!(Number.isInteger(scale)&&scale>0))fail('--scale is a whole number.');
 if(options.turn!=null&&!(Number.isInteger(turn)&&turn>0))fail('--turn is a whole number.');
+if(options.play!=null&&!(Number.isInteger(play)&&play>1))fail('--play is a whole number, 2 or more.');
+if(play&&(turn||open!==null||angles.length>1))fail('--play takes one angle at most, and no --turn or --open.');
 if(turn&&angles.length>1)fail('--turn takes one angle at most, to start from.');
 if(open!==null&&!(open>=0&&open<=1))fail('--open goes from 0 to 1.');
 
-const {model,yaw=-.62,assembles,staysOpen}=await load(file);
+const {model,yaw=-.62,assembles,staysOpen,pull=4.6}=await load(file);
 // At rest things are closed and lamps are off, except what comes apart or stays open.
 model.pose(open??(assembles||staysOpen?1:0));
 if(!angles.length)angles.push(yaw);
-const frames=turn?fullTurn(angles[0],turn):angles.map(a=>render(model,a,W,H));
-const cols=turn?Math.ceil(Math.sqrt(turn)):frames.length;
+if(play&&!model.moves)fail('Nothing in this model moves.');
+const frames=turn?fullTurn(angles[0],turn):play?opening(angles[0],play):angles.map(a=>render(model,a,W,H));
+const cols=turn||play?Math.ceil(Math.sqrt(turn||play)):frames.length;
 const [w,h]=writeSheet(out,frames,cols);
-console.log(`${out}: ${w}x${h}, ${frames.length} frame${frames.length>1?'s':''} of ${W*scale}x${H*scale}${turn?`, ${cols} across`:''}`);
+console.log(`${out}: ${w}x${h}, ${frames.length} frame${frames.length>1?'s':''} of ${W*scale}x${H*scale}${turn||play?`, ${cols} across`:''}${play?`, ${Math.round(7000/pull/(play-1))} ms each`:''}`);
 
 // The renderer remembers the last picture, so tones and highlights hold still. The first round only fills that memory,
 // so the last picture runs into the first. Steps over .4 are too far apart for the memory to help.
@@ -40,6 +44,12 @@ function fullTurn(start,n){
  const step=2*Math.PI/n,before=step>.4?undefined:{},round=()=>Array.from({length:n},(_,i)=>render(model,start+i*step,W,H,before));
  if(before)round();
  return round();
+}
+
+// Like a spring that never bounces: a quick start and a soft stop. pull is how strong it is.
+function opening(yaw,n){
+ const before={};
+ return Array.from({length:n},(_,i)=>{const t=7*i/(n-1);model.pose(i===n-1?1:1-(1+t)*Math.exp(-t));return render(model,yaw,W,H,before)});
 }
 
 function writeSheet(out,frames,cols){
