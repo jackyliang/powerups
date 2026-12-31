@@ -26,7 +26,9 @@ powerups/
 │       ├── bug-fix/
 │       ├── change-log/
 │       ├── drift-audit/
+│       ├── generate-3d/
 │       ├── generate-demo/
+│       ├── generate-pixel/
 │       ├── give-me-five/
 │       ├── mockups/
 │       ├── plan-driven-development/
