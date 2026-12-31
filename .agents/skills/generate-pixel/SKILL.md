@@ -16,5 +16,7 @@ node scripts/pixel.mjs model.js out.png --turn 24    # a full turn, as a sprite 
 - The settings are already tested. Don't change them unless the user asks.
 - `--open 1` turns a lamp on or opens moving parts. Lamps are off by default.
 - For fur, set `fur:true` in the model. For woven cloth, set `soft:true`.
-- Look at the result at its real size. If a detail is lost or messy, make it thicker or simpler in the model. Don't retouch the picture.
+- Leave things out. In a copy of the model, keep the shape and the few details that make the object recognizable, a little bolder than real. Drop the rest, like small lettering and minor buttons. It should look like pixel art, not a small photo.
+- Push the contrast. Make shadows in folds, gaps and undersides darker than real, next to bright edges. Fun beats accurate here.
+- Look at the result at its real size. Fix what's messy in the model, not in the picture.
 - Enlarge it only by whole numbers (`--scale 2`), with no smoothing (`image-rendering: pixelated` on a web page).
