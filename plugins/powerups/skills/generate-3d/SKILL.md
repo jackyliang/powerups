@@ -1,6 +1,6 @@
 ---
 name: generate-3d
-description: Build an accurate 3D model of a real object, from research and photos. Use when asked to model or recreate a product, piece of furniture or any other real thing in 3D. If the real thing moves, use generate-animation next. For pixel art of it, use generate-pixel last.
+description: Build an accurate 3D model of a real object, from research and photos. Use when asked to model or recreate a product, piece of furniture or any other real thing in 3D. If the real thing moves, use generate-motion next. For pixel art of it, use generate-pixel last.
 ---
 
 # Generate 3D

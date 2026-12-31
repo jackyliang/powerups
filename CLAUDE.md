@@ -27,7 +27,7 @@ powerups/
 │       ├── change-log/
 │       ├── drift-audit/
 │       ├── generate-3d/
-│       ├── generate-animation/
+│       ├── generate-motion/
 │       ├── generate-demo/
 │       ├── generate-pixel/
 │       ├── give-me-five/
