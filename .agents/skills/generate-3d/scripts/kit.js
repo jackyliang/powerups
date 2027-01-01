@@ -1,7 +1,11 @@
 // Modeling kit. One unit is one centimetre. Y is up, +Z is the front, the floor is y=0.
 // build(k) gets everything listed in piece.build() near the end of this file.
 const tau=2*Math.PI,{sin,cos,sqrt,abs,min,max,hypot,round,floor}=Math;
-function mix(a,b,t){return (round((a>>16&255)*(1-t)+(b>>16&255)*t)<<16)|(round((a>>8&255)*(1-t)+(b>>8&255)*t)<<8)|round((a&255)*(1-t)+(b&255)*t)}
+// A color between two. It's called for every cell of every painted texture, so the usual case comes first and rounds by cutting off.
+function mix(a,b,t){
+ if(t===0)return a&0xffffff;const s=1-t;if(t>0&&t<=1)return (a>>16&255)*s+(b>>16&255)*t+.5<<16|(a>>8&255)*s+(b>>8&255)*t+.5<<8|(a&255)*s+(b&255)*t+.5;
+ return round((a>>16&255)*s+(b>>16&255)*t)<<16|round((a>>8&255)*s+(b>>8&255)*t)<<8|round((a&255)*s+(b&255)*t);
+}
 const glow=c=>c|0x1000000;
 // Frosted glass: what's behind shows through. Combines with glow for lit glass.
 const frosted=c=>c|0x2000000;
@@ -25,7 +29,7 @@ function buildPiece(piece){
  const ink=0x201d33,black=0x2d2b3b,dark=0x403e52,slate=0x69677e,gray=0xa7a5b6,steel=0xc7ccd6,white=0xfff9eb,milk=0xe9e4e0,oak=0xe9a96b,wood=0xa2593e,honey=0xffd193,red=0xe84236,coral=0xff8857,gold=0xffba37,sky=0x65bbff,blue=0x344ee7,navy=0x162550,teal=0x12b6ac,aqua=0x71e5df,pine=0x105048,leaf=0x23865b,mint=0x86cc6d,lime=0xc6db6d;
  let transform=(x,y,z)=>[x,y,z];
  function group(x,y,z,angle,scale,fn,pitch=0){const prev=transform,c=cos(angle),s=sin(angle),cp=cos(pitch),sp=sin(pitch);transform=(a,b,d)=>{const e=b*sp+d*cp;return prev(x+scale*(a*c+e*s),y+scale*(b*cp-d*sp),z+scale*(e*c-a*s))};fn();transform=prev}
- function point(v){let k=verts.length;verts.push(...transform(...v));return k}
+ function point(v){const k=verts.length,p=transform(v[0],v[1],v[2]);verts.push(p[0],p[1],p[2]);return k}
  function quad(a,b,c,d,col,tex,u=0,v=0,U=1,V=1){let A=point(a),B=point(b),C=point(c),D=point(d);faces.push(A,B,C,col,tex?[tex,u,v,U-u,0,U-u,V-v]:null,A,C,D,col,tex?[tex,u,v,U-u,V-v,0,V-v]:null)}
  function front(x,y,z,w,h,t){quad([x-w/2,y+h/2,z],[x+w/2,y+h/2,z],[x+w/2,y-h/2,z],[x-w/2,y-h/2,z],0,t)}
  function top(x,y,z,w,d,t){quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],0,t)}
@@ -86,19 +90,21 @@ function buildPiece(piece){
    if(a<0){a=i;b=p.map(v=>[v,v])}else b=b.map(([l,h],n)=>[min(l,p[n]),max(h,p[n])])}
   end(verts.length)}
  function finish(){
+  // From here on the points are plain numbers in one block, which every engine reads fastest.
+  const all=Float64Array.from(verts),lean=abs(sin(tilt)),up=cos(tilt);for(const p of parts)if(p.base)p.base=Float64Array.from(p.base);
   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
-  for(let i=0;i<verts.length;i+=3){const x=verts[i],y=verts[i+1],z=verts[i+2];x0=min(x,x0);x1=max(x,x1);y0=min(y,y0);y1=max(y,y1);z0=min(z,z0);z1=max(z,z1)}
+  for(let i=0;i<all.length;i+=3){const x=all[i],y=all[i+1],z=all[i+2];x0=min(x,x0);x1=max(x,x1);y0=min(y,y0);y1=max(y,y1);z0=min(z,z0);z1=max(z,z1)}
   // A piece that turns about its own stem is framed around the stem. A number moves that stem along z.
   const cx=piece.axis!=null?0:(x0+x1)/2,cz=piece.axis!=null?+piece.axis*(piece.axis!==true):(z0+z1)/2;let radius=0,hi=-Infinity,lo=Infinity;
-  for(let i=0;i<verts.length;i+=3){const r=hypot(verts[i]-cx,verts[i+2]-cz);radius=max(r,radius);const e=r*abs(sin(tilt));hi=max(hi,verts[i+1]*cos(tilt)+e);lo=min(lo,verts[i+1]*cos(tilt)-e)}
+  for(let i=0;i<all.length;i+=3){const x=all[i]-cx,z=all[i+2]-cz,r=sqrt(x*x+z*z);radius=max(r,radius);const e=r*lean;hi=max(hi,all[i+1]*up+e);lo=min(lo,all[i+1]*up-e)}
   // A piece fills its frame. zoom makes it larger or smaller than that.
-  const zoom=piece.zoom??1,now=new Float32Array(verts);let at=1,touched=false,swayed=false;
+  const zoom=piece.zoom??1,now=new Float32Array(all);let at=1,touched=false,swayed=false;
   // Off balance: what doesn't move by itself turns, and then all of it leans one way, standing on the edge of its oval foot.
   function teeter(s){
-   const [a,b]=piece.foot,still=new Uint8Array(verts.length).fill(1);for(const {from,to} of parts)still.fill(0,from,to);
-   for(let i=0;i<verts.length;i++)if(still[i])now[i]=verts[i];if(!s)return;
+   const [a,b]=piece.foot,still=new Uint8Array(all.length).fill(1);for(const {from,to} of parts)still.fill(0,from,to);
+   for(let i=0;i<all.length;i++)if(still[i])now[i]=all[i];if(!s)return;
    const ct=cos(s.turn),st=sin(s.turn),dx=cos(s.way),dz=sin(s.way),c=cos(s.lean),l=sin(s.lean),edge=hypot(a*(dx*ct-dz*st),b*(dx*st+dz*ct));
-   for(let i=0;i<verts.length;i+=3){
+   for(let i=0;i<all.length;i+=3){
     let x=now[i],y=now[i+1],z=now[i+2];if(still[i])[x,z]=[x*ct+z*st,z*ct-x*st];
     const u=x*dx+z*dz-edge,v=u*c+y*l-u;now[i]=x+v*dx;now[i+1]=y*c-u*l;now[i+2]=z+v*dz}
   }
@@ -106,17 +112,22 @@ function buildPiece(piece){
   const starts=[[0,null]],find=(d,e=null)=>starts.findIndex(s=>s[0]===d&&s[1]===e),w=piece.pull??4.6;
   for(const p of parts)if(p.key==null)p.place(.5,(d,e)=>{if(find(d,e)<0)starts.push([d,e??null]);return .5});
   const last=max(...starts.map(s=>s[0]));
+  function slide(i,to,x,y,z){for(;i<to;i+=3){now[i]=all[i]+x;now[i+1]=all[i+1]+y;now[i+2]=all[i+2]+z}}
+  // move gets the same small array for every point, filled anew each time.
+  const spot=[.5,.5,.5];
+  function carry(src,j,i,to,move){for(;i<to;i+=3,j+=3){spot[0]=src[j];spot[1]=src[j+1];spot[2]=src[j+2];const p=move(spot);now[i]=p[0];now[i+1]=p[1];now[i+2]=p[2]}}
+  // Where every point is when it's closed, without disturbing how it stands now.
+  function shut(){const keep=now.slice(),was=[at,touched,swayed];pose(0);const v=now.slice();now.set(keep);[at,touched,swayed]=was;model.power=at;return v}
   function pose(o,taps,sway,late){
    if(o===at&&!taps&&!sway&&!touched&&!late)return;const tipped=swayed;touched=!!(taps||sway||late);swayed=!!sway;at=model.power=o;
    let T=0;if(!late&&starts.length>1&&o>0&&o<1){let a=0,b=60;for(let n=0;n<50;n++){T=(a+b)/2;if(1-(1+T)*Math.exp(-T)<o)a=T;else b=T}}
    const since=(d,e)=>{if(late)return late[find(d,e)].x;if(o<=0||o>=1)return o;const t=max(0,T-w*d);return 1-(1+t)*Math.exp(-t)},whole=o===1&&!late;if(late)o=late[0].x;
    for(const {from,to,place,base,key} of parts){const move=key==null?place(o,since):place(o,taps?.down[key]??0,taps?.auto??1);
-    if(move.length===3&&typeof move!=='function'){for(let i=from;i<to;i++)now[i]=verts[i]+move[(i-from)%3];continue}
-    for(let i=from;i<to;i+=3){const src=base&&!whole?base:verts,j=base&&!whole?i-from:i;now.set(whole?verts.slice(i,i+3):move([src[j],src[j+1],src[j+2]]),i)}}
+    if(typeof move!=='function')slide(from,to,move[0],move[1],move[2]);else if(whole)now.set(all.subarray(from,to),from);else if(base)carry(base,0,from,to,move);else carry(all,from,from,to,move)}
    if(sway||tipped)teeter(sway);
   }
   // A lamp is off at 0 and on at 1.
-  const model={lamp:piece.lamp,keys:keys.length?keys:null,power:1,fur:!!piece.fur,soft:!!piece.soft,verts:now,base:verts,pose,starts:starts.length>1?starts.map(([d,e])=>[d,e??last-d]):null,moves:parts.length>0||!!piece.lamp,screen:new Float32Array(verts.length),faces,cx,cy:(hi+lo)/2/cos(tilt),cz,radius:radius/zoom,span:(hi-lo)/zoom,tilt};
+  const model={lamp:piece.lamp,keys:keys.length?keys:null,power:1,fur:!!piece.fur,soft:!!piece.soft,verts:now,base:all,pose,starts:starts.length>1?starts.map(([d,e])=>[d,e??last-d]):null,moves:parts.length>0||!!piece.lamp,parts,shut:parts.length?shut:null,screen:new Float32Array(all.length),faces,cx,cy:(hi+lo)/2/cos(tilt),cz,radius:radius/zoom,span:(hi-lo)/zoom,tilt};
   return model;
  }
  // A lathed surface whose color is painted per cell. paint(u,v) gets u around (0..1) and

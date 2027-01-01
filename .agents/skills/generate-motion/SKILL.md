@@ -43,6 +43,13 @@ Something that never stops loops: `o` runs evenly from 0 to 1 every `drifts` sec
 - **A beat, like a speaker** (half a second each): a quick push that rings out, `exp(-5*x) * sin(3*PI*x)` with `x` from 0 to 1 in each beat. Multiply it by twice the push you want.
 - **A cycle, like a machine cleaning itself** (10 to 15 seconds): give each stage a share of `o`, with short rests between. Only here, a share is right, because `o` runs evenly. Ease each one with `stage(o, a, b)`. `at()` and `pull` do nothing in a loop. Keep the important part in view, even if the real machine hides it.
 
+## Live on a page
+
+- **Go by time, not frames.** Work out `o` from the seconds that have passed. Then a slow phone shows fewer pictures of the same move, not a slower move. After a long pause, count 85 ms at most, so nothing leaps.
+- **An even beat looks smoother than a fast, uneven one.** If a picture takes too long for every frame, draw on every second one.
+- **Stop when it's still.** Once `o` and the turn have settled, draw one last exact picture and nothing more.
+- For the rest of what keeps it at 60 frames a second, read `../generate-pixel/live.md`.
+
 ## In the model
 
 ```js
